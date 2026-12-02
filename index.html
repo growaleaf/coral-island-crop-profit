@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coral Island Crop Profit Calculator</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #4c8c6b;
+    --neg: #a2555a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.1rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type="number"], input[type="search"] {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    min-width: 140px;
+    flex: 1;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+  }
+  td.money.pos {
+    color: var(--accent);
+  }
+  td.money.neg {
+    color: var(--neg);
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .planner-note {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 8px;
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coral Island Crop Profit Calculator</h1>
+  <p class="sub">Every crop's season, growth time, seed cost, sell value and profit per day. Filter, sort, and plan a season below.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label for="season-select">Season</label>
+        <select id="season-select">
+          <option value="all">All seasons</option>
+        </select>
+      </div>
+      <div>
+        <label for="search-input">Search</label>
+        <input type="search" id="search-input" placeholder="Crop name&hellip;">
+      </div>
+    </div>
+    <div class="table-scroll">
+    <table id="crop-table">
+      <thead>
+        <tr>
+          <th data-key="name">Crop<span class="arrow"></span></th>
+          <th data-key="growingArea">Area<span class="arrow"></span></th>
+          <th data-key="seasonLabel">Season<span class="arrow"></span></th>
+          <th class="num" data-key="growthDays">Days<span class="arrow"></span></th>
+          <th data-key="regrowLabel">Regrow<span class="arrow"></span></th>
+          <th class="num" data-key="seedCost">Seed cost<span class="arrow"></span></th>
+          <th class="num" data-key="sellPrice">Sell value<span class="arrow"></span></th>
+          <th class="num" data-key="profitPerHarvest">Profit / harvest<span class="arrow"></span></th>
+          <th class="num" data-key="profitPerDay">Profit / day<span class="arrow"></span></th>
+        </tr>
+      </thead>
+      <tbody id="crop-tbody"></tbody>
+    </table>
+    </div>
+    <div id="empty-msg" class="empty" style="display:none;">No crops match this filter.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Season planner</h2>
+    <p class="sub" style="margin-bottom:16px;">Pick a season, how many plots you have, and how many days are left &mdash; see total profit per crop for that run.</p>
+    <div class="controls">
+      <div>
+        <label for="planner-season">Season</label>
+        <select id="planner-season"></select>
+      </div>
+      <div>
+        <label for="planner-plots">Plots</label>
+        <input type="number" id="planner-plots" value="4" min="1" step="1">
+      </div>
+      <div>
+        <label for="planner-days">Days available</label>
+        <input type="number" id="planner-days" value="28" min="1" step="1">
+      </div>
+    </div>
+    <div class="table-scroll">
+    <table id="planner-table">
+      <thead>
+        <tr>
+          <th>Crop</th>
+          <th class="num">Harvests / plot</th>
+          <th class="num">Profit / plot</th>
+          <th class="num">Total profit (all plots)</th>
+        </tr>
+      </thead>
+      <tbody id="planner-tbody"></tbody>
+    </table>
+    </div>
+    <p class="planner-note">Single-harvest crops are replanted from scratch each time they fit in the days available. Regrow crops are planted once and regrow on the interval the source states. "28 days" is a default you can change &mdash; the source does not state a fixed season length.</p>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: <a href="https://bloxodes.com/wiki/coral-island/crops" target="_blank" rel="noopener">bloxodes.com/wiki/coral-island/crops</a> (page states "Updated on November 11, 2026"). Fetched 2026-12-02.</p>
+    <p>89 crops parsed (74 land, 15 ocean/underwater), no anomalies. Base sell value only; quality-grade bonuses (Bronze/Silver/Gold/Osmium) are not included. Profit per harvest is base sell value minus seed cost; profit per day divides that by growth days, counting only the first harvest &mdash; it understates regrow crops, which keep earning without buying a new seed. Use the planner above for a season total on those.</p>
+    <p>Single source; verify in game before committing real playtime.</p>
+    <p>Gift finder for the same game: <a href="https://growaleaf.github.io/coral-island-gift-finder/" target="_blank" rel="noopener">growaleaf.github.io/coral-island-gift-finder</a>.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var seasons = ["Spring", "Summer", "Fall", "Winter"];
+
+  var seasonSelect = document.getElementById("season-select");
+  seasons.forEach(function (s) {
+    var opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    seasonSelect.appendChild(opt);
+  });
+
+  var plannerSeason = document.getElementById("planner-season");
+  seasons.forEach(function (s) {
+    var opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    plannerSeason.appendChild(opt);
+  });
+
+  var tbody = document.getElementById("crop-tbody");
+  var emptyMsg = document.getElementById("empty-msg");
+  var headers = document.querySelectorAll("#crop-table th[data-key]");
+  var searchInput = document.getElementById("search-input");
+
+  var sortKey = "profitPerDay";
+  var sortDir = -1;
+
+  function currentRows() {
+    var season = seasonSelect.value;
+    var query = searchInput.value.trim().toLowerCase();
+    var rows = CROPS.filter(function (c) {
+      var matchesSeason = season === "all" || c.seasons.indexOf(season) !== -1;
+      var matchesQuery = query === "" || c.name.toLowerCase().indexOf(query) !== -1;
+      return matchesSeason && matchesQuery;
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      if (typeof av === "string") {
+        return sortDir * av.localeCompare(bv);
+      }
+      return sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function moneyCell(value) {
+    var td = document.createElement("td");
+    td.className = "num money " + (value < 0 ? "neg" : "pos");
+    td.textContent = value;
+    return td;
+  }
+
+  function textCell(value, className) {
+    var td = document.createElement("td");
+    if (className) td.className = className;
+    td.textContent = value;
+    return td;
+  }
+
+  function render() {
+    var rows = currentRows();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyMsg.style.display = "block";
+      return;
+    }
+    emptyMsg.style.display = "none";
+
+    rows.forEach(function (c) {
+      var tr = document.createElement("tr");
+      tr.appendChild(textCell(c.name));
+      tr.appendChild(textCell(c.growingArea));
+      tr.appendChild(textCell(c.seasonLabel));
+      tr.appendChild(textCell(c.growthDays, "num"));
+      tr.appendChild(textCell(c.regrowLabel));
+      tr.appendChild(textCell(c.seedCost, "num"));
+      tr.appendChild(textCell(c.sellPrice, "num"));
+      tr.appendChild(moneyCell(c.profitPerHarvest));
+      tr.appendChild(moneyCell(c.profitPerDay));
+      tbody.appendChild(tr);
+    });
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = key === "name" || key === "growingArea" || key === "seasonLabel" || key === "regrowLabel" ? 1 : -1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        h.querySelector(".arrow").textContent = "";
+      });
+      th.classList.add("active");
+      th.querySelector(".arrow").textContent = sortDir === 1 ? "↑" : "↓";
+      render();
+    });
+  });
+
+  seasonSelect.addEventListener("change", render);
+  searchInput.addEventListener("input", render);
+  render();
+
+  // Planner
+  var plannerPlots = document.getElementById("planner-plots");
+  var plannerDays = document.getElementById("planner-days");
+  var plannerTbody = document.getElementById("planner-tbody");
+
+  function renderPlanner() {
+    var season = plannerSeason.value;
+    var plots = Math.max(1, Math.floor(Number(plannerPlots.value) || 0));
+    var days = Math.max(1, Math.floor(Number(plannerDays.value) || 0));
+
+    var rows = CROPS.filter(function (c) { return c.seasons.indexOf(season) !== -1; });
+    plannerTbody.innerHTML = "";
+
+    rows.forEach(function (c) {
+      var tr = document.createElement("tr");
+      tr.appendChild(textCell(c.name));
+
+      var result = computeHarvests(c, days);
+
+      tr.appendChild(textCell(result.harvests, "num"));
+      tr.appendChild(moneyCell(result.netProfit));
+      tr.appendChild(moneyCell(result.netProfit * plots));
+
+      plannerTbody.appendChild(tr);
+    });
+  }
+
+  plannerSeason.addEventListener("change", renderPlanner);
+  plannerPlots.addEventListener("input", renderPlanner);
+  plannerDays.addEventListener("input", renderPlanner);
+  renderPlanner();
+})();
+</script>
+</body>
+</html>
